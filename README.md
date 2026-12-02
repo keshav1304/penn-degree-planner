@@ -54,13 +54,13 @@ npm install
 npm run dev
 ```
 
-Point the UI at a local API when needed:
+`npm run dev` calls `http://localhost:8080` when `NEXT_PUBLIC_API_URL` is unset. A production build, including Vercel, uses `/planner` on the same host. A local `next build && next start` needs `NEXT_PUBLIC_API_URL=http://localhost:8080`.
+
+Analytics reports are a separate binary and are not part of the Vercel function:
 
 ```bash
-NEXT_PUBLIC_API_URL=http://localhost:8080 npm run dev
+cargo run --features analytics-cli --bin analytics_report -- --days 7
 ```
-
-If `NEXT_PUBLIC_API_URL` is unset, the app defaults to the deployed API (`https://degree-planner.fly.dev`).
 
 ## Tests
 
@@ -71,5 +71,6 @@ cargo test
 
 ## Deploy notes
 
-- API: Fly.io (`degree_planner/fly.toml`)
-- Frontend: standard Next.js host (e.g. Vercel); set `NEXT_PUBLIC_API_URL` to the API you want that deployment to call
+- Frontend and API deploy together on Vercel (`vercel.json`). The browser calls `/planner/*`; that prefix is stripped before it reaches Axum. Set `NEXT_PUBLIC_API_URL=/planner` for Preview and Production.
+- Function region: `iad1`. `DATABASE_URL` is optional and is set in the Vercel project, not committed.
+- Fly.io (`degree_planner/fly.toml`) remains a rollback target until that app is retired. With `VERCEL` unset, the same binary still listens on `PORT` (default 8080).

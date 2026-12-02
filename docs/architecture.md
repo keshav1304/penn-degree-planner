@@ -42,7 +42,7 @@ Inside `degree_planner/`:
 - `src/bin/analytics_report.rs`: optional CLI for reading analytics from Postgres.
 - `tests/`: behavioral tests for majors, relations, caps, and smoke cases.
 
-Deployment: the API is configured for [Fly.io](https://fly.io) (`fly.toml`), default public URL used by the frontend: `https://degree-planner.fly.dev`.
+Deployment: the Next app and the API are one Vercel project (`vercel.json`). Public API paths use the `/planner` prefix, which is stripped before Axum. Local `cargo run` and a Fly rollback (`fly.toml`, `VERCEL` unset) still serve the unprefixed routes on port 8080. The production client default is `/planner`.
 
 Optional `DATABASE_URL` enables recording schedule-generate events. If it is missing or the DB is unreachable, the API still runs; analytics are simply skipped.
 
@@ -55,7 +55,7 @@ Inside `frontend/`:
 - `lib/`: pure helpers (IDs, labels, catalog prep, export, semester CU defaults, cross-degree display helpers).
 - `public/course_index.json`: generated slim catalog for client-side search (see `npm run generate:catalog`).
 
-The UI keeps plan state in React state and mirrors inputs plus the last matching generate response into `localStorage` (`penn_degree_planner_state`, `penn_degree_planner_schedule`). Reload paints the cached schedule immediately, then still calls `/generate_schedule` so a stopped Fly machine can wake.
+The UI keeps plan state in React state and mirrors inputs plus the last matching generate response into `localStorage` (`penn_degree_planner_state`, `penn_degree_planner_schedule`). Reload paints the cached schedule immediately, then still calls `/generate_schedule` so a cold function or a stopped Fly machine can wake.
 
 ## Data ownership
 

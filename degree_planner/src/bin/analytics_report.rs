@@ -1,9 +1,9 @@
 //! Print a local analytics report from Neon Postgres.
 //!
 //! Usage (from `degree_planner/`):
-//!   cargo run --bin analytics_report
-//!   cargo run --bin analytics_report -- --days 7
-//!   cargo run --bin analytics_report -- --session <uuid>
+//!   cargo run --features analytics-cli --bin analytics_report
+//!   cargo run --features analytics-cli --bin analytics_report -- --days 7
+//!   cargo run --features analytics-cli --bin analytics_report -- --session <uuid>
 //!
 //! Set `DATABASE_URL` in a gitignored `.env` next to this crate's `Cargo.toml`
 //! (see `.env.example`). Shell-exported `DATABASE_URL` still wins over `.env`.
@@ -60,7 +60,7 @@ async fn main() {
             eprintln!(
                 "DATABASE_URL is not set.\n\
                  Add it to degree_planner/.env (see .env.example), or export it:\n\
-                   DATABASE_URL='postgresql://…' cargo run --bin analytics_report -- --days {days}"
+                   DATABASE_URL='postgresql://…' cargo run --features analytics-cli --bin analytics_report -- --days {days}"
             );
             std::process::exit(1);
         }
@@ -417,7 +417,7 @@ async fn print_repeat_sessions(pool: &sqlx::PgPool, days: i32) -> Result<(), sql
                     "    {short}…  gens={n:<4} combos={combos}  {first_ts} → {last_ts}"
                 );
             }
-            println!("  tip: cargo run --bin analytics_report -- --session <full-id>");
+            println!("  tip: cargo run --features analytics-cli --bin analytics_report -- --session <full-id>");
         }
     }
     println!();

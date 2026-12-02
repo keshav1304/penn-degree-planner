@@ -8,7 +8,7 @@ Map of the Next.js app under `frontend/`. Academic rules still live in Rust; thi
 | --- | --- |
 | `app/page.js` | Main client page: bootstrap, plan state, debounced `generate_schedule`, DnD handlers, persistence. |
 | `app/layout.js` | App shell / metadata. |
-| `lib/api.js` | `API_BASE` (`NEXT_PUBLIC_API_URL` or the Fly.io default). |
+| `lib/api.js` | `API_BASE` (`NEXT_PUBLIC_API_URL`, else `http://localhost:8080` in dev and `/planner` in production). |
 
 `page.js` is large on purpose today: it owns the single source of plan state the children share. When reading it, skim the state declarations and `generateSchedule` first, then the handlers.
 

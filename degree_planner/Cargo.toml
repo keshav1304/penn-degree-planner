@@ -2,6 +2,12 @@
 name = "degree_planner"
 version = "0.1.0"
 edition = "2024"
+autobins = false
+
+[features]
+# Local-only CLI. Off by default so a Vercel release build does not
+# register `analytics_report` as a second function.
+analytics-cli = []
 
 [lib]
 name = "degree_planner"
@@ -11,13 +17,19 @@ path = "src/lib.rs"
 name = "degree_planner"
 path = "src/main.rs"
 
+[[bin]]
+name = "analytics_report"
+path = "src/bin/analytics_report.rs"
+required-features = ["analytics-cli"]
+
 [dependencies]
-axum = { version = "0.7", features = ["macros"] }
+axum = { version = "0.8", features = ["macros"] }
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-tower = "0.4"
-tower-http = { version = "0.5", features = ["cors", "trace"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["cors", "trace"] }
+vercel_runtime = { version = "2", features = ["axum"] }
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.0", features = ["v4", "serde"] }
 csv = "1.2"

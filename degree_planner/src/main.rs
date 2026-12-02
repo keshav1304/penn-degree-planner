@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, HashMap};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use axum::{
     debug_handler,
@@ -18,7 +18,11 @@ use degree_planner::requirement::{self, MappedRequirement, PoolCoverageInfo};
 use degree_planner::scheduler::{generate_schedule, ScheduleInput, ScheduleOutput};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use tower::ServiceBuilder;
 use tower_http::cors::{Any, CorsLayer};
+use vercel_runtime::axum::VercelLayer;
+
+const ANALYTICS_INSERT_TIMEOUT: Duration = Duration::from_secs(2);
 
 #[derive(Clone)]
 struct AppState {
@@ -59,8 +63,7 @@ async fn main() {
         .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
 
     let app = Router::new()
-        .route("/", get(root_get))
-        .route("/", post(root_post))
+        .route("/", get(root_get).post(root_post))
         .route("/all_courses", get(all_courses_get))
         .route("/search_courses", get(search_courses_get))
         .route("/course_cu_map", get(course_cu_map_get))
@@ -74,9 +77,20 @@ async fn main() {
         .layer(cors)
         .with_state(state);
 
-    let address = "0.0.0.0:8080";
-    let listener = tokio::net::TcpListener::bind(address).await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    // Vercel sets VERCEL at runtime and owns the listener. Local `cargo run`
+    // and Fly leave it unset and keep the long-running server on PORT.
+    if std::env::var("VERCEL").is_ok() {
+        let service = ServiceBuilder::new().layer(VercelLayer::new()).service(app);
+        if let Err(err) = vercel_runtime::run(service).await {
+            eprintln!("vercel runtime error: {err}");
+            std::process::exit(1);
+        }
+    } else {
+        let port = std::env::var("PORT").unwrap_or_else(|_| "8080".to_string());
+        let address = format!("0.0.0.0:{port}");
+        let listener = tokio::net::TcpListener::bind(&address).await.unwrap();
+        axum::serve(listener, app).await.unwrap();
+    }
 }
 
 #[derive(Serialize)]
@@ -278,12 +292,20 @@ async fn generate_schedule_post(
     let latency_ms = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
 
     if let Some(pool) = state.db.clone() {
-        let event = ScheduleGenerateEvent::from_request_and_output(&payload_for_event, &output, latency_ms);
-        tokio::spawn(async move {
-            if let Err(err) = analytics::insert_schedule_generate(&pool, &event).await {
-                eprintln!("analytics: insert failed: {err}");
-            }
-        });
+        let event =
+            ScheduleGenerateEvent::from_request_and_output(&payload_for_event, &output, latency_ms);
+        // Awaited, not spawned: a Fluid instance can pause once this response
+        // is in flight no longer, which would drop a background insert.
+        match tokio::time::timeout(
+            ANALYTICS_INSERT_TIMEOUT,
+            analytics::insert_schedule_generate(&pool, &event),
+        )
+        .await
+        {
+            Ok(Ok(())) => {}
+            Ok(Err(err)) => eprintln!("analytics: insert failed: {err}"),
+            Err(_) => eprintln!("analytics: insert timed out"),
+        }
     }
 
     Json(output)

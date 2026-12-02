@@ -53,7 +53,7 @@ CREATE INDEX IF NOT EXISTS schedule_generates_anon_session_id_idx
 
 pub async fn connect(database_url: &str) -> Result<PgPool, sqlx::Error> {
     let pool = PgPoolOptions::new()
-        .max_connections(5)
+        .max_connections(1)
         .acquire_timeout(std::time::Duration::from_secs(5))
         .connect(database_url)
         .await?;

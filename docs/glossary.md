@@ -118,7 +118,7 @@ Plan problem such as too many degrees, undergrad–grad CU cap exceeded, mutuall
 ## Infrastructure
 
 **API base**  
-Backend URL used by the frontend (`NEXT_PUBLIC_API_URL`, defaulting to the Fly.io deployment).
+Backend URL used by the frontend (`NEXT_PUBLIC_API_URL`). `next dev` defaults to `http://localhost:8080`. A production build defaults to `/planner` on the same host.
 
 **Anon session id**  
 Browser-local id for optional analytics on schedule generates. Not authentication.

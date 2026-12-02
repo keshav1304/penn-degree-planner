@@ -10,3 +10,4 @@ degree_planner/.env
 **/target/
 **/node_modules/
 .next/
+.vercel
